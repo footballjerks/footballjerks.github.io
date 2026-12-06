@@ -290,6 +290,7 @@ html.gqv-on,html.gqv-on body{overflow:hidden}
 @keyframes gqr{from{transform:scale(.2);opacity:1}to{transform:scale(30);opacity:0}}
 #gqv .pt{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:var(--grail);animation:gqp 2.4s cubic-bezier(.12,.6,.25,1) both;pointer-events:none}
 @keyframes gqp{0%{transform:translate(0,0) scale(1);opacity:1}100%{transform:translate(var(--x),var(--y)) scale(.3);opacity:0}}
+#gqv table td,#gqv table th{padding:0 4px;line-height:1.1;border:0;vertical-align:middle}
 #gqreplay{position:fixed;right:14px;bottom:14px;z-index:60;padding:10px 14px;background:var(--field3);border:1px solid var(--grail);color:var(--grail);font:600 12px/1 var(--data);letter-spacing:.14em;text-transform:uppercase;border-radius:4px}
 @media (prefers-reduced-motion:reduce){#gqv .rw,#gqv .in{transition:none}#gqv .fade,#gqv .champ,#gqv .ring,#gqv .pt{animation:none}}
 </style>
@@ -348,49 +349,54 @@ html.gqv-on,html.gqv-on body{overflow:hidden}
     var lb=d.lb.slice().sort(function(a,b){return a.rank-b.rank;});
     var names=lb.map(function(p){return p.name;}).sort(), H=d.hist||[];
     var weeks=[]; H.forEach(function(h){ if(+h.w<FINAL_WEEK&&weeks.indexOf(+h.w)<0) weeks.push(+h.w); }); weeks.sort(function(a,b){return a-b;});
-    scene('<div class="k">The season in sixty seconds</div><div class="tk" id="gqtk">Week '+weeks[0]+'</div><p class="tm" id="gqtm"></p><div id="gqch" style="margin-top:6px"></div>');
-    var tk=document.getElementById('gqtk'), tm=document.getElementById('gqtm'), ch=document.getElementById('gqch');
-    var N=names.length, nW=weeks.length, W=Math.max(300,Math.min(560,ch.clientWidth||320));
-    var RM=Math.min(124,Math.round(W*.31)), LM=4, TM=12, RH=Math.min(30,Math.max(22,Math.round((window.innerHeight-330)/N))), BM=26;
+    scene('<div class="k">The season in sixty seconds</div><div class="tk" id="gqtk">Week '+weeks[0]+'</div><p class="tm" id="gqtm"></p><div id="gqfx" style="display:flex;gap:16px;align-items:flex-start;justify-content:center;flex-wrap:wrap;margin-top:6px"><div id="gqch"></div><div id="gqtb"></div></div>');
+    var tk=document.getElementById('gqtk'), tm=document.getElementById('gqtm'), ch=document.getElementById('gqch'), tb=document.getElementById('gqtb');
+    var N=names.length, nW=weeks.length, BW=Math.min(560,box.clientWidth||340), side=BW>=520, TW=side?190:Math.min(BW,320);
+    var W=side?BW-TW-28:Math.max(280,BW);
+    if(side) document.getElementById('gqfx').style.flexWrap='nowrap';
+    var RM=Math.min(118,Math.round(W*.32)), LM=4, TM=12, BM=24;
+    var RH=side?Math.min(30,Math.max(22,Math.round((window.innerHeight-330)/N))):Math.max(16,Math.min(22,Math.round((window.innerHeight-560)/N)));
     var CH=TM+RH*(N-1)+BM+6, PW=W-LM-RM, rk={};
     names.forEach(function(n){ rk[n]=[]; });
+    var lead=[], last=[];
     weeks.forEach(function(w){ var s={}; H.forEach(function(h){ if(+h.w===w) s[h.p]=+h.t; });
-      names.slice().sort(function(a,b){ return (s[b]||-1e9)-(s[a]||-1e9)||(a<b?-1:1); }).forEach(function(n,i){ rk[n].push(i); }); });
+      var o=names.slice().sort(function(a,b){ return (s[b]||-1e9)-(s[a]||-1e9)||(a<b?-1:1); }); o.forEach(function(n,i){ rk[n].push(i); }); lead.push(o[0]); last.push(o[o.length-1]); });
     function X(i){ return LM+PW*(nW>1?i/(nW-1):0); } function Y(r){ return TM+r*RH; }
+    var LC='rgba(238,243,234,.45)';
     var svg='<svg width="'+W+'" height="'+CH+'" viewBox="0 0 '+W+' '+CH+'" style="display:block;overflow:visible" aria-hidden="true">';
     for(var r=0;r<N;r++) svg+='<line x1="'+LM+'" x2="'+(LM+PW)+'" y1="'+Y(r)+'" y2="'+Y(r)+'" stroke="rgba(238,243,234,.06)"/>';
     weeks.forEach(function(w,i){ if((i%2===0&&i!==nW-2)||i===nW-1) svg+='<text x="'+X(i)+'" y="'+(CH-6)+'" text-anchor="middle" fill="var(--chalk3)" style="font:500 11px var(--data)">'+w+'</text>'; });
     svg+='<line id="gqcur" y1="'+(TM-8)+'" y2="'+(CH-BM+4)+'" stroke="rgba(244,183,64,.35)" stroke-dasharray="2 4"/>';
-    names.forEach(function(n,k){ svg+='<path id="gql'+k+'" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'; });
-    names.forEach(function(n,k){ svg+='<g id="gqh'+k+'"><circle r="3.5"/><text x="9" y="4.5" style="font:600 13px var(--data);letter-spacing:.02em">'+esc(n)+'</text></g>'; });
+    names.forEach(function(n,k){ svg+='<path id="gql'+k+'" fill="none" stroke="'+LC+'" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>'; });
+    names.forEach(function(n,k){ svg+='<g id="gqh'+k+'"><circle r="3.2" fill="var(--chalk2)"/><text x="9" y="4.5" fill="var(--chalk2)" style="font:600 '+(RH<20?12:13)+'px var(--data);letter-spacing:.02em">'+esc(n)+'</text></g>'; });
     ch.innerHTML=svg+'</svg>';
-    var L=names.map(function(n,k){ return document.getElementById('gql'+k); }), G=names.map(function(n,k){ return document.getElementById('gqh'+k); }), cur=document.getElementById('gqcur');
+    var fs=RH<20?12:13, rh=side?Math.max(18,Math.floor((CH-26)/(nW+1))):15;
+    var th='<table style="width:'+TW+'px;border-collapse:collapse;text-align:left;font:500 '+fs+'px/1 var(--data)"><thead><tr style="height:'+(rh+4)+'px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;font-size:11px">'+
+      '<th style="color:var(--chalk3);width:30px">Wk</th><th style="color:var(--grail)">Grail</th><th style="color:var(--mug)">Wee Mug</th></tr></thead><tbody>';
+    weeks.forEach(function(w,i){ th+='<tr id="gqr'+i+'" style="height:'+rh+'px;opacity:0;transition:opacity .5s;border-top:1px solid rgba(238,243,234,.07)"><td style="color:var(--chalk3)">'+w+'</td><td style="color:var(--chalk)">'+esc(lead[i])+'</td><td style="color:var(--chalk2)">'+esc(last[i])+'</td></tr>'; });
+    tb.innerHTML=th+'</tbody></table>';
+    var L=names.map(function(n,k){ return document.getElementById('gql'+k); }), G=names.map(function(n,k){ return document.getElementById('gqh'+k); }), cur=document.getElementById('gqcur'), shown=-1;
     function cr(p0,p1,p2,p3,u){ return .5*((2*p1)+(-p0+p2)*u+(2*p0-5*p1+4*p2-p3)*u*u+(-p0+3*p1-3*p2+p3)*u*u*u); }
     function yAt(a,t){ var i=Math.min(Math.floor(t),nW-2), u=t-i; var v=cr(a[Math.max(0,i-1)],a[i],a[i+1],a[Math.min(nW-1,i+2)],u); return Y(Math.max(-.15,Math.min(N-.85,v))); }
     function XT(t){ return LM+PW*(t/(nW-1)); }
-    var prevLead=-1;
     function frame(t){
-      var heads=[], lead=0, ly=1e9, x=XT(t);
+      var heads=[], x=XT(t);
       names.forEach(function(n,k){ var a=rk[n], d='M'+XT(0).toFixed(1)+' '+yAt(a,0).toFixed(1);
         for(var q=.08;q<t;q+=.08) d+=' L'+XT(q).toFixed(1)+' '+yAt(a,q).toFixed(1);
-        var hy=yAt(a,t); d+=' L'+x.toFixed(1)+' '+hy.toFixed(1); L[k].setAttribute('d',d);
-        heads.push({k:k,y:hy}); if(hy<ly){ ly=hy; lead=k; } });
+        var hy=yAt(a,t); d+=' L'+x.toFixed(1)+' '+hy.toFixed(1); L[k].setAttribute('d',d); heads.push({k:k,y:hy}); });
       heads.sort(function(p,q){ return p.y-q.y; });
-      var gap=14, top=TM-6, bot=Y(N-1)+6, lab=heads.map(function(h){ return h.y; });
+      var gap=RH<20?13:14, top=TM-6, bot=Y(N-1)+6, lab=heads.map(function(h){ return h.y; });
       for(var i=0;i<lab.length;i++){ lab[i]=Math.max(lab[i], i?lab[i-1]+gap:top); }
       for(var j=lab.length-1;j>=0;j--){ lab[j]=Math.min(lab[j], j<lab.length-1?lab[j+1]-gap:bot); }
       heads.forEach(function(h,i){ var g=G[h.k]; g.setAttribute('transform','translate('+x.toFixed(1)+','+h.y.toFixed(1)+')'); g.lastChild.setAttribute('y',(lab[i]-h.y+4.5).toFixed(1)); });
       cur.setAttribute('x1',x.toFixed(1)); cur.setAttribute('x2',x.toFixed(1));
-      if(lead!==prevLead){ prevLead=lead;
-        names.forEach(function(n,k){ var on=k===lead;
-          L[k].setAttribute('stroke',on?'var(--grail)':'rgba(238,243,234,.26)'); L[k].setAttribute('stroke-width',on?3:1.6);
-          G[k].firstChild.setAttribute('fill',on?'var(--grail)':'var(--chalk2)'); G[k].lastChild.setAttribute('fill',on?'var(--grail)':'var(--chalk2)'); });
-        L[lead].parentNode.insertBefore(L[lead],G[0]); tm.textContent='Leader: '+names[lead]; }
-      tk.textContent='Week '+weeks[Math.min(nW-1,Math.round(t))];
+      var wk=Math.min(nW-1,Math.round(t));
+      while(shown<wk){ shown++; var row=document.getElementById('gqr'+shown); if(row) row.style.opacity='1'; }
+      tk.textContent='Week '+weeks[wk];
     }
     var myRun=RUN, reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches, SEG=1250, t0=null;
     function done(){ frame(nW-1); tk.textContent='Through Week '+weeks[nW-1]; tm.textContent='One poll left. Everything rides on Week '+FINAL_WEEK+'.';
-      later(function(){ box.classList.add('out'); later(function(){ box.classList.remove('out'); mugTwo(); },1100); },3600); }
+      later(function(){ box.classList.add('out'); later(function(){ box.classList.remove('out'); mugTwo(); },1100); },4200); }
     frame(0);
     if(reduce||nW<2){ done(); }
     else later(function(){ requestAnimationFrame(function step(ts){ if(RUN!==myRun) return; if(t0===null) t0=ts;
