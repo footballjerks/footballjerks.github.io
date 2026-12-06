@@ -255,6 +255,174 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
 </style>
 </head>
 <body>
+<!-- Grail Reveal 2026: black overlay, 6:00 PM ET countdown, poll drop, winner card. Remove this block after the season. -->
+<style>
+#gqv{position:fixed;inset:0;z-index:2147483000;background:#000;color:var(--chalk);display:flex;align-items:center;justify-content:center;overflow:auto;padding:56px 18px 32px}
+#gqv[hidden]{display:none}
+html.gqv-on,html.gqv-on body{overflow:hidden}
+#gqv .in{width:100%;max-width:560px;text-align:center;margin:auto}
+#gqv .k{font:600 13px/1 var(--data);letter-spacing:.22em;text-transform:uppercase;color:var(--grail)}
+#gqv h2{font:800 clamp(40px,11vw,76px)/.95 var(--display);text-transform:uppercase;margin:14px 0 8px}
+#gqv .cd{font:700 clamp(52px,15vw,104px)/1 var(--data);font-variant-numeric:tabular-nums;color:var(--grail);margin:20px 0 8px}
+#gqv .sub{color:var(--chalk2);font-size:15px;margin:0}
+#gqv .btn{margin-top:28px;padding:15px 30px;border:1px solid var(--grail);color:#1d1404;background:var(--grail);font:700 16px/1 var(--data);letter-spacing:.16em;text-transform:uppercase;border-radius:4px}
+#gqv .ghost{background:transparent;color:var(--chalk2);border-color:rgba(238,243,234,.25);margin-left:8px}
+#gqv .tk{font:800 clamp(30px,8vw,48px)/1 var(--display);text-transform:uppercase;margin:10px 0 4px;min-height:1em}
+#gqv .tm{color:var(--chalk2);font:500 14px/1.4 var(--data);min-height:2.8em;margin:0}
+#gqv .bd{position:relative;margin:14px auto 0;text-align:left}
+#gqv .rw{position:absolute;left:0;right:0;height:34px;display:flex;align-items:center;gap:10px;padding:0 12px;border:1px solid rgba(238,243,234,.1);background:#0e0e0e;border-radius:4px;transition:top .8s cubic-bezier(.2,.8,.2,1),background .4s}
+#gqv .rw.u{background:rgba(114,213,157,.2)}
+#gqv .rw.d{background:rgba(255,142,120,.17)}
+#gqv .rk{width:22px;color:var(--chalk3);font-family:var(--data)}
+#gqv .nm{flex:1;font-weight:600}
+#gqv .sc{font-family:var(--data);font-variant-numeric:tabular-nums;font-size:18px}
+#gqv .skip{position:fixed;top:14px;right:16px;color:var(--chalk3);font:600 12px/1 var(--data);letter-spacing:.16em;text-transform:uppercase;padding:8px}
+#gqv .win{font:800 clamp(34px,10.5vw,96px)/.95 var(--display);overflow-wrap:anywhere;text-transform:uppercase;color:var(--grail);margin:14px 0 6px}
+#gqv .mug{margin-top:22px;color:var(--mug);font:600 15px/1.4 var(--data);letter-spacing:.06em}
+#gqv .fade{animation:gqf .9s ease both}
+@keyframes gqf{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+#gqv .in{transition:opacity 1s ease}
+#gqv .in.out{opacity:0}
+#gqv .win.big{font-size:clamp(44px,12.5vw,128px)}
+#gqv .champ{animation:gqc 1.6s cubic-bezier(.2,.8,.2,1) both;text-shadow:0 0 40px rgba(244,183,64,.45)}
+@keyframes gqc{0%{opacity:0;transform:scale(.6);letter-spacing:.3em}60%{opacity:1}100%{transform:none;letter-spacing:0}}
+#gqv .ring{position:fixed;left:50%;top:50%;width:40px;height:40px;margin:-20px 0 0 -20px;border:3px solid var(--grail);border-radius:50%;animation:gqr 1.8s ease-out both;pointer-events:none}
+@keyframes gqr{from{transform:scale(.2);opacity:1}to{transform:scale(30);opacity:0}}
+#gqreplay{position:fixed;right:14px;bottom:14px;z-index:60;padding:10px 14px;background:var(--field3);border:1px solid var(--grail);color:var(--grail);font:600 12px/1 var(--data);letter-spacing:.14em;text-transform:uppercase;border-radius:4px}
+@media (prefers-reduced-motion:reduce){#gqv .rw,#gqv .in{transition:none}#gqv .fade,#gqv .champ,#gqv .ring{animation:none}}
+</style>
+<div id="gqv" role="dialog" aria-modal="true" aria-label="Grail reveal" hidden><div class="in" id="gqvin"></div></div>
+<script>
+(function(){
+  var REVEAL=Date.parse('2026-12-06T23:00:00Z'); /* 6:00 PM Eastern, Sunday Dec 6 */
+  var FINAL_WEEK=15, KEY='gq-reveal-2026-seen';
+  var SNAP='https://raw.githubusercontent.com/footballjerks/footballjerks.github.io/main/data.json';
+  var q=(location.search.match(/[?&]reveal=(\w+)/)||[])[1]||'';
+  var seen=false; try{ seen=localStorage.getItem(KEY)==='1'; }catch(e){}
+  var ov=document.getElementById('gqv'), box=document.getElementById('gqvin'), timers=[], skipTo=null;
+  function esc(s){ return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+  function f(n){ n=Math.round(n*10)/10; return (n>0?'+':'')+n; }
+  function later(fn,ms){ timers.push(setTimeout(fn,ms)); }
+  function clear(){ timers.forEach(clearTimeout); timers=[]; }
+  function show(){ ov.hidden=false; document.documentElement.classList.add('gqv-on'); var r=document.getElementById('gqreplay'); if(r) r.remove(); }
+  function close(){ clear(); ov.hidden=true; document.documentElement.classList.remove('gqv-on'); try{ localStorage.setItem(KEY,'1'); }catch(e){} replayBtn(); }
+  function replayBtn(){ if(Date.now()<REVEAL&&q!=='preview') return; if(document.getElementById('gqreplay')) return;
+    var b=document.createElement('button'); b.id='gqreplay'; b.textContent='Replay the reveal'; b.onclick=function(){ show(); door(); }; document.body.appendChild(b); }
+
+  function vault(){
+    box.innerHTML='<div class="k">Grail Quest 2026</div><h2>The Vault is closed</h2><p class="sub">The final scores are locked in. The Grail is revealed at 6:00 PM ET.</p><div class="cd" id="gqcd">--:--:--</div><p class="sub">Come back at 6. Bring your excuses.</p>';
+    var cd=document.getElementById('gqcd');
+    (function tick(){ var s=Math.max(0,Math.ceil((REVEAL-Date.now())/1000));
+      if(s<=0){ door(); return; }
+      var h=Math.floor(s/3600), m=Math.floor(s%3600/60), x=s%60;
+      cd.textContent=h+':'+(m<10?'0':'')+m+':'+(x<10?'0':'')+x; later(tick,250); })();
+  }
+
+  function door(){
+    clear();
+    box.innerHTML='<div class="k fade">Grail Quest 2026</div><h2 class="fade">The Vault is open</h2><p class="sub fade">Fifteen weeks. Eleven Jerks. One Mug. One Grail.</p><button class="btn fade" id="gqgo">Open the Vault</button>';
+    document.getElementById('gqgo').onclick=load;
+  }
+
+  function load(){
+    box.innerHTML='<h2>Unlocking...</h2>';
+    fetch(SNAP,{cache:'no-cache'}).then(function(r){ if(!r.ok) throw 0; return r.json(); })
+      .catch(function(){ try{ return JSON.parse(localStorage.getItem('gq-scores-v1')||'null'); }catch(e){ return null; } })
+      .then(function(d){
+        if(!d||!d.lb||+d.week<FINAL_WEEK){ box.innerHTML='<h2>Hold tight</h2><p class="sub">The final scores are still loading. Refresh in a minute.</p>'; return; }
+        run(d);
+      });
+  }
+
+  function scene(html,hold,next){
+    box.classList.remove('out'); box.innerHTML=html+'<button class="skip" id="gqskip">Skip</button>';
+    document.getElementById('gqskip').onclick=function(){ trophy(D2); };
+    if(hold==null) return;
+    later(function(){ box.classList.add('out'); later(function(){ box.classList.remove('out'); next(); },1100); },hold);
+  }
+  var D2=null;
+  function run(d){
+    clear(); D2=d; box.classList.remove('out');
+    var lb=d.lb.slice().sort(function(a,b){return a.rank-b.rank;});
+    var names=lb.map(function(p){return p.name;}), sc={}, el={}, H=d.hist||[];
+    var weeks=[]; H.forEach(function(h){ if(+h.w<FINAL_WEEK&&weeks.indexOf(+h.w)<0) weeks.push(+h.w); }); weeks.sort(function(a,b){return a-b;});
+    scene('<div class="k">The season in sixty seconds</div><div class="tk" id="gqtk"></div><p class="tm" id="gqtm"></p><div class="bd" id="gqbd" style="height:'+(names.length*40)+'px"></div>');
+    var bd=document.getElementById('gqbd'), tk=document.getElementById('gqtk'), tm=document.getElementById('gqtm');
+    names.slice().sort().forEach(function(n){ sc[n]=0; var e=document.createElement('div'); e.className='rw'; e.innerHTML='<span class="rk"></span><span class="nm">'+esc(n)+'</span><span class="sc">0</span>'; bd.appendChild(e); el[n]=e; });
+    function order(first){
+      var list=Object.keys(el).sort(function(a,b){ return sc[b]-sc[a]||(a<b?-1:1); });
+      list.forEach(function(n,i){ var e=el[n], top=i*40, prev=parseInt(e.style.top,10);
+        e.classList.remove('u','d'); if(!first&&prev>top) e.classList.add('u'); if(!first&&prev<top) e.classList.add('d');
+        e.style.top=top+'px'; e.querySelector('.rk').textContent=i+1; e.querySelector('.sc').textContent=f(sc[n]); });
+      return list;
+    }
+    order(true);
+    var i=0;
+    (function week(){
+      if(i>=weeks.length){ tk.textContent='Through Week '+weeks[weeks.length-1]; tm.textContent='One poll left. Everything rides on Week '+FINAL_WEEK+'.';
+        later(function(){ box.classList.add('out'); later(function(){ box.classList.remove('out'); mugTwo(); },1100); },3400); return; }
+      var w=weeks[i];
+      H.forEach(function(h){ if(+h.w===w&&sc.hasOwnProperty(h.p)) sc[h.p]=+h.t; });
+      var list=order(i===0); tk.textContent='Week '+w; tm.textContent='Leader: '+list[0];
+      i++; later(week,i<3?1700:1250);
+    })();
+
+    var m=lb[lb.length-1], m2=lb[lb.length-2];
+    function card(n,c){ return '<div class="fade" style="flex:1 1 200px;max-width:260px;padding:22px 12px;border:1px solid '+c+';border-radius:4px"><div style="font:800 clamp(28px,7vw,40px)/1 var(--display);text-transform:uppercase">'+esc(n)+'</div><div class="sc" style="margin-top:8px;color:var(--chalk3)">? ? ?</div></div>'; }
+    function pair(a,c){ return '<div style="display:flex;gap:12px;justify-content:center;margin-top:22px;flex-wrap:wrap">'+a.map(function(n){return card(n,c);}).join('')+'</div>'; }
+    function mugTwo(){
+      scene('<div class="k fade">Week '+FINAL_WEEK+' is final</div><div class="tk fade">First, the bottom of the barrel</div><p class="tm fade">Two Jerks. One Wee Mug.</p>'+pair([m.name,m2.name].sort(),'var(--mug)'),5200,mug);
+    }
+    function mug(){
+      scene('<div class="tk fade">The 2026 Wee Mug goes to...</div>',2800,function(){
+        scene('<div class="k">2026 Wee Mug</div><div class="win big fade" style="color:var(--mug)">'+esc(m.name)+'</div><p class="sub fade">'+f(m.score)+' points. Drink up.</p><p class="sub fade">'+esc(m2.name)+' escapes at '+f(m2.score)+'.</p>',5000,topFive);
+      });
+    }
+    function topFive(){
+      scene('<div class="k fade">Now, the Grail</div><div class="tk fade">The top five</div><div style="margin-top:18px">'+
+        lb.slice(0,5).map(function(p){return p.name;}).sort().map(function(n,k){ return '<div class="fade" style="font:800 clamp(26px,7vw,40px)/1.25 var(--display);text-transform:uppercase;animation-delay:'+(k*.45)+'s">'+esc(n)+'</div>'; }).join('')+'</div>',6000,function(){ place(4); });
+    }
+    function place(k){
+      if(k<1){ crown(d); return; }
+      var p=lb[k], lab=k===1?'Runner-up':'#'+(k+1);
+      scene('<div class="k fade">Finishing '+lab+'</div><div class="win fade" style="color:var(--chalk)">'+esc(p.name)+'</div><p class="sub fade">'+f(p.score)+' points</p>',k===1?5200:4200,function(){ place(k-1); });
+    }
+  }
+
+  function crown(d){
+    var lb=d.lb.slice().sort(function(a,b){return a.rank-b.rank;}), w=lb[0], r=lb[1];
+    var gap=Math.round((w.score-r.score)*10)/10;
+    scene('',1600,function(){
+      scene('<div class="tk fade">And the 2026 Grail goes to...</div>',3600,function(){
+        scene('<div class="ring"></div><div class="k fade">2026 Grail champion</div><div class="win big champ">'+esc(w.name)+'</div>'+
+          '<p class="sub fade" style="animation-delay:1s">'+f(w.score)+' points. Won by '+gap+' over '+esc(r.name)+'.</p>'+
+          '<button class="btn fade" id="gqtr" style="animation-delay:2s">Open the 2026 Trophy Room</button>');
+        document.getElementById('gqtr').onclick=function(){ trophy(d); };
+      });
+    });
+  }
+
+  function trophy(d){
+    clear(); d=d||D2; box.classList.remove('out');
+    var lb=d.lb.slice().sort(function(a,b){return a.rank-b.rank;}), w=lb[0], r=lb[1], m=lb[lb.length-1];
+    box.innerHTML='<div class="k fade">Grail Quest</div><h2 class="fade">2026 Trophy Room</h2>'+
+      '<div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin:18px 0">'+
+      '<div class="fade" style="flex:1 1 220px;padding:18px;border:1px solid var(--grail);border-radius:4px"><div class="k">The Grail</div><div style="font:800 clamp(30px,8vw,44px)/1 var(--display);text-transform:uppercase;color:var(--grail);margin-top:8px;overflow-wrap:anywhere">'+esc(w.name)+'</div><div class="sub">'+f(w.score)+'</div></div>'+
+      '<div class="fade" style="flex:1 1 220px;padding:18px;border:1px solid var(--mug);border-radius:4px;animation-delay:.3s"><div class="k" style="color:var(--mug)">The Wee Mug</div><div style="font:800 clamp(30px,8vw,44px)/1 var(--display);text-transform:uppercase;color:var(--mug);margin-top:8px;overflow-wrap:anywhere">'+esc(m.name)+'</div><div class="sub">'+f(m.score)+'</div></div></div>'+
+      '<div style="text-align:left">'+lb.map(function(p,k){ return '<div class="rw fade" style="position:relative;margin-bottom:6px;animation-delay:'+(.5+k*.08)+'s"><span class="rk">'+p.rank+'</span><span class="nm">'+esc(p.name)+'</span><span class="sc">'+f(p.score)+'</span></div>'; }).join('')+'</div>'+
+      '<div><button class="btn" id="gqin">Enter the site</button><button class="btn ghost" id="gqagain">Watch again</button></div>';
+    document.getElementById('gqin').onclick=close;
+    document.getElementById('gqagain').onclick=function(){ run(d); };
+  }
+
+  var after=Date.now()>=REVEAL||q==='preview';
+  if(!after){ show(); vault(); }
+  else if(!seen||q==='replay'||q==='preview'){ show(); door(); }
+  else { if(document.body) replayBtn(); else document.addEventListener('DOMContentLoaded',replayBtn); }
+})();
+</script>
+<!-- /Grail Reveal 2026 -->
+
 <div class="wrap">
   <div class="chyron"><span class="live" id="cw">Grail Quest</span><span id="cs">Football Jerks</span><span id="cr" hidden></span><span class="st" id="cstat"></span></div>
 
