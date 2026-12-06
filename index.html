@@ -291,8 +291,12 @@ html.gqv-on,html.gqv-on body{overflow:hidden}
 #gqv .pt{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:var(--grail);animation:gqp 2.4s cubic-bezier(.12,.6,.25,1) both;pointer-events:none}
 @keyframes gqp{0%{transform:translate(0,0) scale(1);opacity:1}100%{transform:translate(var(--x),var(--y)) scale(.3);opacity:0}}
 #gqv table td,#gqv table th{padding:0 4px;line-height:1.1;border:0;vertical-align:middle}
+#gqv .tico{width:64px;height:72px;margin:2px auto 12px;animation:gqt 1.3s cubic-bezier(.2,.8,.2,1) both;filter:drop-shadow(0 6px 16px rgba(244,183,64,.35))}
+#gqv .tico svg,#gqv .mi svg{display:block;width:100%;height:100%}
+@keyframes gqt{0%{opacity:0;transform:translateY(28px) scale(.6)}70%{opacity:1}100%{transform:none}}
+#gqv .mi{display:inline-block;width:14px;height:16px;vertical-align:-2px;margin-left:7px}
 #gqreplay{position:fixed;right:14px;bottom:14px;z-index:60;padding:10px 14px;background:var(--field3);border:1px solid var(--grail);color:var(--grail);font:600 12px/1 var(--data);letter-spacing:.14em;text-transform:uppercase;border-radius:4px}
-@media (prefers-reduced-motion:reduce){#gqv .rw,#gqv .in{transition:none}#gqv .fade,#gqv .champ,#gqv .ring,#gqv .pt{animation:none}}
+@media (prefers-reduced-motion:reduce){#gqv .rw,#gqv .in{transition:none}#gqv .fade,#gqv .champ,#gqv .ring,#gqv .pt,#gqv .tico{animation:none}}
 </style>
 <div id="gqv" role="dialog" aria-modal="true" aria-label="Grail reveal" hidden><div class="in" id="gqvin"></div></div>
 <script>
@@ -444,15 +448,27 @@ html.gqv-on,html.gqv-on body{overflow:hidden}
       p.style.animationDelay=(Math.random()*.3).toFixed(2)+'s'; if(n%4===0) p.style.background='var(--chalk)'; box.appendChild(p); }
   }
 
+  var CUP='<svg viewBox="0 0 64 72" aria-hidden="true"><path d="M14 6h36v14c0 12-8 20-18 20S14 32 14 20z" fill="currentColor"/><path d="M14 10H6v6c0 7 5 11 10 11" fill="none" stroke="currentColor" stroke-width="4"/><path d="M50 10h8v6c0 7-5 11-10 11" fill="none" stroke="currentColor" stroke-width="4"/><path d="M28 40h8v12h-8z" fill="currentColor"/><path d="M18 52h28v8H18z" fill="currentColor"/><path d="M14 60h36v6H14z" fill="currentColor"/><path d="M21 11c0 9 2 16 7 20" stroke="rgba(255,255,255,.4)" stroke-width="3" fill="none" stroke-linecap="round"/></svg>';
+  var MUG='<svg viewBox="0 0 64 72" aria-hidden="true"><path d="M12 14h32v46c0 4-3 6-6 6H18c-3 0-6-2-6-6z" fill="currentColor"/><path d="M44 24h6c5 0 8 4 8 9s-3 9-8 9h-6" fill="none" stroke="currentColor" stroke-width="5"/><path d="M19 22v36" stroke="rgba(255,255,255,.3)" stroke-width="3" stroke-linecap="round"/></svg>';
   function trophy(d){
     clear(); d=d||D2; box.classList.remove('out');
-    var lb=d.lb.slice().sort(function(a,b){return a.rank-b.rank;}), w=lb[0], r=lb[1], m=lb[lb.length-1];
+    var lb=d.lb.slice().sort(function(a,b){return a.rank-b.rank;}), w=lb[0], m=lb[lb.length-1];
+    function pres(ico,col,label,lead,name,score,delay){
+      return '<div style="flex:1 1 220px;padding:20px 16px 18px;border:1px solid '+col+';border-radius:4px">'+
+        '<div class="tico" style="color:'+col+';animation-delay:'+delay+'s">'+ico+'</div>'+
+        '<div class="k fade" style="color:'+col+';animation-delay:'+(delay+.5)+'s">'+label+'</div>'+
+        '<p class="sub fade" style="margin-top:8px;animation-delay:'+(delay+.8)+'s">'+lead+'</p>'+
+        '<div class="fade" style="font:800 clamp(26px,7vw,34px)/1 var(--display);text-transform:uppercase;color:'+col+';margin-top:6px;overflow-wrap:anywhere;animation-delay:'+(delay+1.2)+'s">'+esc(name)+'</div>'+
+        '<div class="sub fade" style="animation-delay:'+(delay+1.4)+'s">'+f(score)+'</div></div>';
+    }
     box.innerHTML='<div class="k fade">Grail Quest</div><h2 class="fade">2026 Trophy Room</h2>'+
       '<div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin:18px 0">'+
-      '<div class="fade" style="flex:1 1 220px;padding:18px;border:1px solid var(--grail);border-radius:4px"><div class="k">The Grail</div><div style="font:800 clamp(30px,8vw,44px)/1 var(--display);text-transform:uppercase;color:var(--grail);margin-top:8px;overflow-wrap:anywhere">'+esc(w.name)+'</div><div class="sub">'+f(w.score)+'</div></div>'+
-      '<div class="fade" style="flex:1 1 220px;padding:18px;border:1px solid var(--mug);border-radius:4px;animation-delay:.3s"><div class="k" style="color:var(--mug)">The Wee Mug</div><div style="font:800 clamp(30px,8vw,44px)/1 var(--display);text-transform:uppercase;color:var(--mug);margin-top:8px;overflow-wrap:anywhere">'+esc(m.name)+'</div><div class="sub">'+f(m.score)+'</div></div></div>'+
-      '<div style="text-align:left">'+lb.map(function(p,k){ return '<div class="rw fade" style="position:relative;margin-bottom:6px;animation-delay:'+(.5+k*.08)+'s"><span class="rk">'+p.rank+'</span><span class="nm">'+esc(p.name)+'</span><span class="sc">'+f(p.score)+'</span></div>'; }).join('')+'</div>'+
-      '<div><button class="btn" id="gqin">Enter the site</button><button class="btn ghost" id="gqagain">Watch again</button></div>';
+      pres(CUP,'var(--grail)','The Grail','Presented to',w.name,w.score,.3)+
+      pres(MUG,'var(--mug)','The Wee Mug','Presented to',m.name,m.score,2.2)+'</div>'+
+      '<div style="text-align:left">'+lb.map(function(p,k){
+        var ic=k===0?'<span class="mi" style="color:var(--grail)">'+CUP+'</span>':(k===lb.length-1?'<span class="mi" style="color:var(--mug)">'+MUG+'</span>':'');
+        return '<div class="rw fade" style="position:relative;margin-bottom:6px;animation-delay:'+(4+k*.08)+'s"><span class="rk">'+p.rank+'</span><span class="nm">'+esc(p.name)+ic+'</span><span class="sc">'+f(p.score)+'</span></div>'; }).join('')+'</div>'+
+      '<div class="fade" style="animation-delay:5s"><button class="btn" id="gqin">Enter the site</button><button class="btn ghost" id="gqagain">Watch again</button></div>';
     document.getElementById('gqin').onclick=close;
     document.getElementById('gqagain').onclick=function(){ run(d); };
   }
