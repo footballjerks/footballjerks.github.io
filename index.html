@@ -365,21 +365,30 @@ html.gqv-on,html.gqv-on body{overflow:hidden}
     names.forEach(function(n,k){ svg+='<g id="gqh'+k+'"><circle r="3.5"/><text x="9" y="4.5" style="font:600 13px var(--data);letter-spacing:.02em">'+esc(n)+'</text></g>'; });
     ch.innerHTML=svg+'</svg>';
     var L=names.map(function(n,k){ return document.getElementById('gql'+k); }), G=names.map(function(n,k){ return document.getElementById('gqh'+k); }), cur=document.getElementById('gqcur');
-    function ease(f){ return f*f*(3-2*f); }
+    function cr(p0,p1,p2,p3,u){ return .5*((2*p1)+(-p0+p2)*u+(2*p0-5*p1+4*p2-p3)*u*u+(-p0+3*p1-3*p2+p3)*u*u*u); }
+    function yAt(a,t){ var i=Math.min(Math.floor(t),nW-2), u=t-i; var v=cr(a[Math.max(0,i-1)],a[i],a[i+1],a[Math.min(nW-1,i+2)],u); return Y(Math.max(-.15,Math.min(N-.85,v))); }
+    function XT(t){ return LM+PW*(t/(nW-1)); }
+    var prevLead=-1;
     function frame(t){
-      var i0=Math.floor(t), f=ease(t-i0), lead=null, ly=1e9;
-      names.forEach(function(n,k){ var a=rk[n], d='M'+X(0)+' '+Y(a[0]), px=X(0), py=Y(a[0]);
-        for(var i=1;i<=Math.min(i0+1,nW-1);i++){ var last=i>i0, fx=last?f:1, x=X(i-1)+(X(i)-X(i-1))*fx, y=Y(a[i-1])+(Y(a[i])-Y(a[i-1]))*fx, cx=(px+x)/2;
-          d+=' C'+cx.toFixed(1)+' '+py.toFixed(1)+' '+cx.toFixed(1)+' '+y.toFixed(1)+' '+x.toFixed(1)+' '+y.toFixed(1); px=x; py=y; }
-        L[k].setAttribute('d',d); G[k].setAttribute('transform','translate('+px.toFixed(1)+','+py.toFixed(1)+')');
-        if(py<ly){ ly=py; lead=k; } cur.setAttribute('x1',px.toFixed(1)); cur.setAttribute('x2',px.toFixed(1)); });
-      names.forEach(function(n,k){ var on=k===lead;
-        L[k].setAttribute('stroke',on?'var(--grail)':'rgba(238,243,234,.26)'); L[k].setAttribute('stroke-width',on?3:1.6);
-        G[k].firstChild.setAttribute('fill',on?'var(--grail)':'var(--chalk2)'); G[k].lastChild.setAttribute('fill',on?'var(--grail)':'var(--chalk2)');
-        if(on) L[k].parentNode.insertBefore(L[k],G[0]); });
-      tk.textContent='Week '+weeks[Math.min(nW-1,Math.round(t))]; tm.textContent='Leader: '+names[lead];
+      var heads=[], lead=0, ly=1e9, x=XT(t);
+      names.forEach(function(n,k){ var a=rk[n], d='M'+XT(0).toFixed(1)+' '+yAt(a,0).toFixed(1);
+        for(var q=.08;q<t;q+=.08) d+=' L'+XT(q).toFixed(1)+' '+yAt(a,q).toFixed(1);
+        var hy=yAt(a,t); d+=' L'+x.toFixed(1)+' '+hy.toFixed(1); L[k].setAttribute('d',d);
+        heads.push({k:k,y:hy}); if(hy<ly){ ly=hy; lead=k; } });
+      heads.sort(function(p,q){ return p.y-q.y; });
+      var gap=14, top=TM-6, bot=Y(N-1)+6, lab=heads.map(function(h){ return h.y; });
+      for(var i=0;i<lab.length;i++){ lab[i]=Math.max(lab[i], i?lab[i-1]+gap:top); }
+      for(var j=lab.length-1;j>=0;j--){ lab[j]=Math.min(lab[j], j<lab.length-1?lab[j+1]-gap:bot); }
+      heads.forEach(function(h,i){ var g=G[h.k]; g.setAttribute('transform','translate('+x.toFixed(1)+','+h.y.toFixed(1)+')'); g.lastChild.setAttribute('y',(lab[i]-h.y+4.5).toFixed(1)); });
+      cur.setAttribute('x1',x.toFixed(1)); cur.setAttribute('x2',x.toFixed(1));
+      if(lead!==prevLead){ prevLead=lead;
+        names.forEach(function(n,k){ var on=k===lead;
+          L[k].setAttribute('stroke',on?'var(--grail)':'rgba(238,243,234,.26)'); L[k].setAttribute('stroke-width',on?3:1.6);
+          G[k].firstChild.setAttribute('fill',on?'var(--grail)':'var(--chalk2)'); G[k].lastChild.setAttribute('fill',on?'var(--grail)':'var(--chalk2)'); });
+        L[lead].parentNode.insertBefore(L[lead],G[0]); tm.textContent='Leader: '+names[lead]; }
+      tk.textContent='Week '+weeks[Math.min(nW-1,Math.round(t))];
     }
-    var myRun=RUN, reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches, SEG=1150, t0=null;
+    var myRun=RUN, reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches, SEG=1250, t0=null;
     function done(){ frame(nW-1); tk.textContent='Through Week '+weeks[nW-1]; tm.textContent='One poll left. Everything rides on Week '+FINAL_WEEK+'.';
       later(function(){ box.classList.add('out'); later(function(){ box.classList.remove('out'); mugTwo(); },1100); },3600); }
     frame(0);
