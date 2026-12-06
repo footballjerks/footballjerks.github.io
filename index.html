@@ -288,8 +288,10 @@ html.gqv-on,html.gqv-on body{overflow:hidden}
 @keyframes gqc{0%{opacity:0;transform:scale(.6);letter-spacing:.3em}60%{opacity:1}100%{transform:none;letter-spacing:0}}
 #gqv .ring{position:fixed;left:50%;top:50%;width:40px;height:40px;margin:-20px 0 0 -20px;border:3px solid var(--grail);border-radius:50%;animation:gqr 1.8s ease-out both;pointer-events:none}
 @keyframes gqr{from{transform:scale(.2);opacity:1}to{transform:scale(30);opacity:0}}
+#gqv .pt{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:var(--grail);animation:gqp 1.5s cubic-bezier(.15,.7,.3,1) both;pointer-events:none}
+@keyframes gqp{0%{transform:translate(0,0) scale(1);opacity:1}100%{transform:translate(var(--x),var(--y)) scale(.3);opacity:0}}
 #gqreplay{position:fixed;right:14px;bottom:14px;z-index:60;padding:10px 14px;background:var(--field3);border:1px solid var(--grail);color:var(--grail);font:600 12px/1 var(--data);letter-spacing:.14em;text-transform:uppercase;border-radius:4px}
-@media (prefers-reduced-motion:reduce){#gqv .rw,#gqv .in{transition:none}#gqv .fade,#gqv .champ,#gqv .ring{animation:none}}
+@media (prefers-reduced-motion:reduce){#gqv .rw,#gqv .in{transition:none}#gqv .fade,#gqv .champ,#gqv .ring,#gqv .pt{animation:none}}
 </style>
 <div id="gqv" role="dialog" aria-modal="true" aria-label="Grail reveal" hidden><div class="in" id="gqvin"></div></div>
 <script>
@@ -379,8 +381,7 @@ html.gqv-on,html.gqv-on body{overflow:hidden}
       });
     }
     function topFive(){
-      scene('<div class="k fade">Now, the Grail</div><div class="tk fade">The top five</div><div style="margin-top:18px">'+
-        lb.slice(0,5).map(function(p){return p.name;}).sort().map(function(n,k){ return '<div class="fade" style="font:800 clamp(26px,7vw,40px)/1.25 var(--display);text-transform:uppercase;animation-delay:'+(k*.45)+'s">'+esc(n)+'</div>'; }).join('')+'</div>',6000,function(){ place(4); });
+      scene('<div class="k fade">Now, the Grail</div><div class="tk fade">The top five</div><p class="tm fade">One at a time.</p>',3600,function(){ place(4); });
     }
     function place(k){
       if(k<1){ crown(d); return; }
@@ -397,9 +398,17 @@ html.gqv-on,html.gqv-on body{overflow:hidden}
         scene('<div class="ring"></div><div class="k fade">2026 Grail champion</div><div class="win big champ">'+esc(w.name)+'</div>'+
           '<p class="sub fade" style="animation-delay:1s">'+f(w.score)+' points. Won by '+gap+' over '+esc(r.name)+'.</p>'+
           '<button class="btn fade" id="gqtr" style="animation-delay:2s">Open the 2026 Trophy Room</button>');
+        burst();
         document.getElementById('gqtr').onclick=function(){ trophy(d); };
       });
     });
+  }
+
+  function burst(){
+    var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches; if(reduce) return;
+    for(var n=0;n<28;n++){ var a=Math.random()*Math.PI*2, r=110+Math.random()*170, p=document.createElement('span');
+      p.className='pt'; p.style.setProperty('--x',Math.round(Math.cos(a)*r)+'px'); p.style.setProperty('--y',Math.round(Math.sin(a)*r)+'px');
+      p.style.animationDelay=(Math.random()*.18).toFixed(2)+'s'; if(n%4===0) p.style.background='var(--chalk)'; box.appendChild(p); }
   }
 
   function trophy(d){
