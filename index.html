@@ -834,10 +834,15 @@ function valOf(p,team){ var c=(M.cells[team]||{})[p];
 var HALL_EARLY=[{y:2002,g:'Caligula',m:'Chawthorne',note:'original scoring'},{y:2003,g:'Huddy',m:'Caligula'},
   {y:2004,g:'JoeyJoeJo',m:'Cloud'},{y:2005,g:'Fain',m:'JoeyJoeJo'}];
 var HALL_BLANK=[2019];
-function hallPrep(h){
+function hallPrep(h,d){
   if(!h||h.prepped) return h;
   var out=h.filter(function(s){return HALL_BLANK.indexOf(s.y)<0;})
     .concat(HALL_EARLY.map(function(e){return {y:e.y,g:e.g,m:e.m,note:e.note||'',early:true,res:[],n:null,gs:null,ru:'',rus:null,ms:null};}));
+  /* 2026 final (Andy, 2026-12-06): Grail locked for the regular-season leader; Wee Mug under review until the title game (+25 for a correct champion pick). */
+  if(d&&+d.week>=15&&d.lb&&d.lb.length>1&&!out.some(function(s){return +s.y===+d.season;})){
+    var lb=d.lb.slice().sort(function(a,b){return a.rank-b.rank;});
+    out.push({y:+d.season,n:lb.length,g:lb[0].name,gs:lb[0].score,ru:lb[1].name,rus:lb[1].score,m:null,ms:null,mugPending:true,res:lb.map(function(r){return [r.name,r.score,r.rank];})});
+  }
   out.prepped=true; return out;
 }
 function gapMarks(a,b){ /* years strictly between a and b, grouped as not recorded or no contest */
@@ -852,12 +857,13 @@ function shelf(kind,H){
   asc.forEach(function(s,i){
     var prev=asc[i-1]; if(prev&&s.y-prev.y>1) gapMarks(prev.y,s.y).forEach(function(g){ out+='<div class="gapmark">'+g.from+(g.to>g.from?'-'+String(g.to).slice(2):'')+'<br>'+g.k+'</div>'; });
     var who=kind==='grail'?s.g:s.m, sc=kind==='grail'?s.gs:s.ms;
+    if(!who) return;
     var tip=s.early?s.y+': '+who+(kind==='grail'?' won the Grail':' took the Wee Mug')+(s.note?' ('+s.note+')':''):
       (kind==='grail'?s.y+': '+who+' won at '+fmt(sc)+', '+fmt(s.gs-s.rus)+' ahead of '+s.ru:s.y+': '+who+' finished last at '+fmt(sc));
     out+='<button class="tro" data-w="'+esc(who)+'" title="'+esc(tip)+'" aria-label="'+esc(tip)+'">'+(kind==='grail'?CUPSVG:MUGSVG)+'<span class="ty">'+s.y+'</span><span class="tw">'+esc(who)+'</span><span class="ts num">'+(s.early?'&nbsp;':fmt(sc))+'</span></button>';
   });
-  var cur=kind==='grail'?L:B;
-  if(cur) out+='<div class="tro open" data-o="'+esc(cur.name)+'" title="'+D.season+' is still being played">'+(kind==='grail'?CUPSVG:MUGSVG)+'<span class="ty">'+D.season+'</span><span class="tw">'+esc(cur.name)+'</span><span class="ts">'+(kind==='grail'?'holding':'on watch')+'</span></div>';
+  var cur=kind==='grail'?L:B, done=asc.some(function(s){return +s.y===+D.season&&(kind==='grail'?s.g:s.m);});
+  if(cur&&!done) out+='<div class="tro open" data-o="'+esc(cur.name)+'" title="'+D.season+' is still being played">'+(kind==='grail'?CUPSVG:MUGSVG)+'<span class="ty">'+D.season+'</span><span class="tw">'+esc(cur.name)+'</span><span class="ts">'+(kind==='grail'?'holding':(+D.week>=15?'under review':'on watch'))+'</span></div>';
   return '<div class="shelf '+kind+'">'+out+'</div>';
 }
 function pickTrophy(n){ UI.hallSel=(UI.hallSel===n)?null:n; applyHall(); }
@@ -883,7 +889,8 @@ function renderHall(){
   function hn(p){ return M.by[p]?pbtn(p):esc(p); }
   var h='<div class="sh"><h2>Hall of Grails</h2><p>Every GRAIL and WEE MUG since 2002</p></div>';
   var L=M.lb[0], cl=M.career[L.name], Bt=M.lb.filter(function(r){return r.rank===M.maxRank;})[0], cb=Bt&&M.career[Bt.name];
-  h+='<div class="live"><b>'+D.season+', Week '+D.week+':</b> '+esc(L.name)+' holds the Grail'+(cl&&cl.g?', chasing Grail #'+(cl.g+1):', chasing a first Grail')+'. '+
+  if(+D.week>=15) h+='<div class="live"><b>'+D.season+' final:</b> '+esc(L.name)+' wins the Grail'+(cl&&cl.g>1?', Grail #'+cl.g:', his first')+'. '+(Bt&&Bt.name!==L.name?esc(Bt.name)+' holds the Wee Mug for now. It stays under review until the national title game.':'')+'</div>';
+  else h+='<div class="live"><b>'+D.season+', Week '+D.week+':</b> '+esc(L.name)+' holds the Grail'+(cl&&cl.g?', chasing Grail #'+(cl.g+1):', chasing a first Grail')+'. '+
      (Bt&&Bt.name!==L.name?esc(Bt.name)+' is on Mug watch'+(cb&&cb.m?' with '+plural(cb.m,'Mug')+' already':', Mug-free so far')+'.':'')+'</div>';
   var winners={}; H.forEach(function(s){winners[s.g]=1;});
   h+='<div class="shelfh"><h3>The Grail shelf</h3><p>'+H.length+' seasons, '+Object.keys(winners).length+' different winners</p></div>'+shelf('grail',H)+
@@ -901,7 +908,7 @@ function renderHall(){
     H.map(function(s,i){
       var e=!!s.early;
       var row='<tr><td class="yr">'+s.y+(s.note?'<br><span style="font-size:12px;color:var(--chalk3)">'+esc(s.note)+'</span>':'')+'</td><td style="white-space:nowrap"><span class="cups">'+CUP+'</span> '+hn(s.g)+'</td><td class="r num hide-sm">'+(e?'':fmt(s.gs))+'</td><td class="r num">'+(e?'':fmt(s.gs-s.rus))+'</td>'+
-        '<td class="hide-sm">'+(e?'':hn(s.ru))+'</td><td>'+hn(s.m)+'</td><td class="r num hide-sm">'+(e?'':s.n)+'</td></tr>';
+        '<td class="hide-sm">'+(e?'':hn(s.ru))+'</td><td>'+(s.mugPending?'<span style="color:var(--chalk3)">Under review</span>':hn(s.m))+'</td><td class="r num hide-sm">'+(e?'':s.n)+'</td></tr>';
       var nx=H[i+1]; if(nx&&s.y-nx.y>1) gapMarks(nx.y,s.y).reverse().forEach(function(g){ row+='<tr class="gap"><td colspan="7">'+g.from+(g.to>g.from?' to '+g.to:'')+': '+g.k+'</td></tr>'; });
       return row; }).join('')+'</tbody></table></div>';
   el.innerHTML=h;
@@ -1103,7 +1110,7 @@ function drawWatch(){
 
 /* boot: saved scores first, then fresh */
 function render(data){
-  data.hall=hallPrep(data.hall); D=data; M=model(D);
+  data.hall=hallPrep(data.hall,data); D=data; M=model(D);
   if(!M.lb.length){ $('standings').innerHTML='<p class="msg">No scores yet this season.</p>'; return; }
   renderHeader(); renderStandings(); renderExpanded(); renderHall();
   showTab(UI.tab,true);
