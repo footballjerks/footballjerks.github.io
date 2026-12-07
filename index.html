@@ -296,24 +296,31 @@ html.gqv-on,html.gqv-on body{overflow:hidden}
 @keyframes gqt{0%{opacity:0;transform:translateY(28px) scale(.6)}70%{opacity:1}100%{transform:none}}
 #gqv .mi{display:inline-block;width:14px;height:16px;vertical-align:-2px;margin-left:7px}
 @media (max-height:740px){#gqv{padding-top:calc(50px + env(safe-area-inset-top))}#gqv .tk{font-size:28px}#gqv .k{letter-spacing:.14em}#gqv .tm{min-height:0}#gqv h2{font-size:clamp(34px,10vw,60px)}}
+#gqv .flagfx{position:fixed;left:50%;top:60%;width:120px;height:96px;margin:-48px 0 0 -60px;z-index:5;animation:gqfl 1.1s cubic-bezier(.2,.7,.25,1) both;pointer-events:none;filter:drop-shadow(0 8px 14px rgba(0,0,0,.6))}
+#gqv .flagfx svg{display:block;width:100%;height:100%}
+@keyframes gqfl{0%{transform:translate(48vw,-70vh) rotate(-620deg) scale(.5)}78%{transform:translate(0,6px) rotate(-14deg) scale(1.05)}100%{transform:rotate(-10deg)}}
+#gqv .flash{position:fixed;inset:0;background:#f6d313;opacity:0;pointer-events:none;animation:gqflash 1.4s ease-out .9s both}
+@keyframes gqflash{0%{opacity:0}15%{opacity:.22}100%{opacity:0}}
+#gqv .flagtxt{position:fixed;left:0;right:0;top:calc(60% + 62px);font:800 clamp(34px,10vw,64px)/1 var(--display);text-transform:uppercase;color:#f6d313;text-align:center;animation:gqft .6s cubic-bezier(.2,.8,.2,1.4) both;pointer-events:none}
+@keyframes gqft{0%{opacity:0;transform:scale(1.6)}100%{opacity:1;transform:none}}
 #gqreplay{position:fixed;right:14px;bottom:14px;z-index:60;padding:10px 14px;background:var(--field3);border:1px solid var(--grail);color:var(--grail);font:600 12px/1 var(--data);letter-spacing:.14em;text-transform:uppercase;border-radius:4px}
-@media (prefers-reduced-motion:reduce){#gqv .rw,#gqv .in{transition:none}#gqv .fade,#gqv .champ,#gqv .ring,#gqv .pt,#gqv .tico{animation:none}}
+@media (prefers-reduced-motion:reduce){#gqv .rw,#gqv .in{transition:none}#gqv .fade,#gqv .champ,#gqv .ring,#gqv .pt,#gqv .tico,#gqv .flagfx,#gqv .flagtxt{animation:none}#gqv .flash{display:none}}
 </style>
 <div id="gqv" role="dialog" aria-modal="true" aria-label="Grail reveal" hidden><div class="in" id="gqvin"></div></div>
 <script>
 (function(){
   var REVEAL=Date.parse('2026-12-06T23:00:00Z'); /* 6:00 PM Eastern, Sunday Dec 6 */
-  var FINAL_WEEK=15, KEY='gq-reveal-2026-seen';
+  var FINAL_WEEK=15, KEY='gq-reveal-2026-seen', FKEY='gq-reveal-2026-flag', FLAG={team:'Georgia', bonus:25};
   var SNAP='https://raw.githubusercontent.com/footballjerks/footballjerks.github.io/main/data.json';
   var q=(location.search.match(/[?&]reveal=(\w+)/)||[])[1]||'';
-  var seen=false; try{ seen=localStorage.getItem(KEY)==='1'; }catch(e){}
+  var seen=false, fseen=false; try{ seen=localStorage.getItem(KEY)==='1'; fseen=localStorage.getItem(FKEY)==='1'; }catch(e){}
   var ov=document.getElementById('gqv'), box=document.getElementById('gqvin'), timers=[], skipTo=null;
   function esc(s){ return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
   function f(n){ n=Math.round(n*10)/10; return (n>0?'+':'')+n; }
   function later(fn,ms){ timers.push(setTimeout(fn,ms)); }
   var RUN=0; function clear(){ RUN++; timers.forEach(clearTimeout); timers=[]; }
   function show(){ ov.hidden=false; document.documentElement.classList.add('gqv-on'); var r=document.getElementById('gqreplay'); if(r) r.remove(); }
-  function close(){ clear(); ov.hidden=true; document.documentElement.classList.remove('gqv-on'); try{ localStorage.setItem(KEY,'1'); }catch(e){} replayBtn(); }
+  function close(){ clear(); ov.hidden=true; document.documentElement.classList.remove('gqv-on'); try{ localStorage.setItem(KEY,'1'); localStorage.setItem(FKEY,'1'); }catch(e){} replayBtn(); }
   function replayBtn(){ if(Date.now()<REVEAL&&q!=='preview') return; if(document.getElementById('gqreplay')) return;
     var b=document.createElement('button'); b.id='gqreplay'; b.textContent='Replay the reveal'; b.onclick=function(){ show(); door(); }; document.body.appendChild(b); }
 
@@ -332,13 +339,13 @@ html.gqv-on,html.gqv-on body{overflow:hidden}
     document.getElementById('gqgo').onclick=load;
   }
 
-  function load(){
+  function load(mode){
     box.innerHTML='<h2>Unlocking...</h2>';
     fetch(SNAP,{cache:'no-cache'}).then(function(r){ if(!r.ok) throw 0; return r.json(); })
       .catch(function(){ try{ return JSON.parse(localStorage.getItem('gq-scores-v1')||'null'); }catch(e){ return null; } })
       .then(function(d){
         if(!d||!d.lb||+d.week<FINAL_WEEK){ box.innerHTML='<h2>Hold tight</h2><p class="sub">The final scores are still loading. Refresh in a minute.</p>'; return; }
-        run(d);
+        if(mode==='flag'){ D2=d; flagOnly(d); } else run(d);
       });
   }
 
@@ -416,7 +423,7 @@ html.gqv-on,html.gqv-on body{overflow:hidden}
     }
     function mug(){
       scene('<div class="tk fade">The 2026 Wee Mug goes to...</div>',2800,function(){
-        scene('<div class="k">2026 Wee Mug</div><div class="win big fade" style="color:var(--mug)">'+esc(m.name)+'</div><p class="sub fade">'+f(m.score)+' points. Drink up.</p><p class="sub fade">'+esc(m2.name)+' escapes at '+f(m2.score)+'.</p>',5000,topFive);
+        mugFlag(d,topFive);
       });
     }
     function topFive(){
@@ -452,23 +459,56 @@ html.gqv-on,html.gqv-on body{overflow:hidden}
 
   var CUP='<svg viewBox="0 0 64 72" aria-hidden="true"><path d="M14 6h36v14c0 12-8 20-18 20S14 32 14 20z" fill="currentColor"/><path d="M14 10H6v6c0 7 5 11 10 11" fill="none" stroke="currentColor" stroke-width="4"/><path d="M50 10h8v6c0 7-5 11-10 11" fill="none" stroke="currentColor" stroke-width="4"/><path d="M28 40h8v12h-8z" fill="currentColor"/><path d="M18 52h28v8H18z" fill="currentColor"/><path d="M14 60h36v6H14z" fill="currentColor"/><path d="M21 11c0 9 2 16 7 20" stroke="rgba(255,255,255,.4)" stroke-width="3" fill="none" stroke-linecap="round"/></svg>';
   var MUG='<svg viewBox="0 0 64 72" aria-hidden="true"><path d="M12 14h32v46c0 4-3 6-6 6H18c-3 0-6-2-6-6z" fill="currentColor"/><path d="M44 24h6c5 0 8 4 8 9s-3 9-8 9h-6" fill="none" stroke="currentColor" stroke-width="5"/><path d="M19 22v36" stroke="rgba(255,255,255,.3)" stroke-width="3" stroke-linecap="round"/></svg>';
+  var FLAGSVG='<svg viewBox="0 0 120 96" aria-hidden="true"><path d="M16 22C44 6 72 38 112 20l-6 54c-36 16-62-12-90 4z" fill="#f6d313"/><path d="M58 30c10 8 22 10 36 6l-4 40c-12 4-22 2-32-6z" fill="rgba(0,0,0,.12)"/><circle cx="16" cy="22" r="9" fill="#f6d313" stroke="#c9a400" stroke-width="3"/></svg>';
+  var FLAGMINI='<span class="mi" style="width:17px;height:14px">'+FLAGSVG+'</span>';
+  function flagDrop(){
+    var fx=document.createElement('div'); fx.className='flash'; box.appendChild(fx);
+    var fl=document.createElement('div'); fl.className='flagfx'; fl.innerHTML=FLAGSVG; box.appendChild(fl);
+  }
+  function bottom(d){ var lb=d.lb.slice().sort(function(a,b){return a.rank-b.rank;}); return {m:lb[lb.length-1], m2:lb[lb.length-2]}; }
+  function mugFlag(d,next){
+    var b=bottom(d), m=b.m;
+    scene('<div class="k">2026 Wee Mug</div><div class="win big fade" style="color:var(--mug)">'+esc(m.name)+'</div><p class="sub fade">'+f(m.score)+' points. Drink up.</p>');
+    later(flagDrop,2300);
+    later(function(){ var t=document.createElement('div'); t.className='flagtxt'; t.textContent='Flag on the play'; box.appendChild(t); },3300);
+    later(function(){ box.classList.add('out'); later(function(){ ruling(d,next); },1100); },6600);
+  }
+  function rc(h,big,small,col,dl){ return '<div class="fade" style="flex:1 1 200px;max-width:260px;padding:18px 12px;border:1px solid '+col+';border-radius:4px;animation-delay:'+dl+'s"><div class="k" style="color:var(--chalk2)">'+esc(h)+'</div><div style="font:800 clamp(24px,6.5vw,32px)/1.05 var(--display);text-transform:uppercase;margin-top:10px">'+esc(big)+'</div><div class="sub" style="margin-top:8px;font-size:13px">'+small+'</div></div>'; }
+  function ruling(d,next){
+    var b=bottom(d), m=b.m, m2=b.m2, mg=m.score+FLAG.bonus;
+    scene('<div class="k fade" style="color:#f6d313">Ruling from the League Office</div><div class="tk fade">After further review, the call on the field is overturned.</div>'+
+      '<p class="sub fade" style="margin-top:16px;animation-delay:1.4s">A correct national champion pick is worth +'+FLAG.bonus+'.</p>'+
+      '<p class="sub fade" style="animation-delay:2.6s">Wee Mug play extends into the National Championship game.</p>',7200,function(){
+      scene('<div class="k fade" style="color:#f6d313">Wee Mug: under review</div><div class="tk fade">'+esc(m.name)+' is alive. Hanging by a thread.</div>'+
+        '<div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:20px">'+
+        rc('If '+FLAG.team+' wins it all',m2.name+' takes the Mug',esc(m.name)+' '+f(mg)+' &middot; '+esc(m2.name)+' '+f(m2.score),'var(--mug)',.8)+
+        rc('Anyone else wins',m.name+' keeps the Mug',esc(m.name)+' '+f(m.score)+' &middot; still last','rgba(238,243,234,.3)',1.8)+'</div>',8000,next);
+    });
+  }
+  function flagDoor(){
+    clear();
+    box.innerHTML='<div class="k fade" style="color:#f6d313">Breaking</div><h2 class="fade">Flag on the play</h2><p class="sub fade">The League Office has reviewed the 2026 results.</p><button class="btn fade" id="gqgo" style="background:#f6d313;border-color:#f6d313">See the ruling</button>';
+    document.getElementById('gqgo').onclick=function(){ load('flag'); };
+  }
+  function flagOnly(d){ mugFlag(d,function(){ trophy(d); }); }
+
   function trophy(d){
     clear(); d=d||D2; box.classList.remove('out'); ov.scrollTop=0;
     var lb=d.lb.slice().sort(function(a,b){return a.rank-b.rank;}), w=lb[0], m=lb[lb.length-1];
-    function pres(ico,col,label,lead,name,score,delay){
+    function pres(ico,col,label,lead,name,score,delay,extra){
       return '<div style="flex:1 1 220px;padding:20px 16px 18px;border:1px solid '+col+';border-radius:4px">'+
         '<div class="tico" style="color:'+col+';animation-delay:'+delay+'s">'+ico+'</div>'+
         '<div class="k fade" style="color:'+col+';animation-delay:'+(delay+.5)+'s">'+label+'</div>'+
         '<p class="sub fade" style="margin-top:8px;animation-delay:'+(delay+.8)+'s">'+lead+'</p>'+
         '<div class="fade" style="font:800 clamp(26px,7vw,34px)/1 var(--display);text-transform:uppercase;color:'+col+';margin-top:6px;overflow-wrap:anywhere;animation-delay:'+(delay+1.2)+'s">'+esc(name)+'</div>'+
-        '<div class="sub fade" style="animation-delay:'+(delay+1.4)+'s">'+f(score)+'</div></div>';
+        '<div class="sub fade" style="animation-delay:'+(delay+1.4)+'s">'+f(score)+'</div>'+(extra||'')+'</div>';
     }
     box.innerHTML='<div class="k fade">Grail Quest</div><h2 class="fade">2026 Trophy Room</h2>'+
       '<div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin:18px 0">'+
-      pres(CUP,'var(--grail)','The Grail','Presented to',w.name,w.score,.3)+
-      pres(MUG,'var(--mug)','The Wee Mug','Presented to',m.name,m.score,2.2)+'</div>'+
+      pres(CUP,'var(--grail)','The Grail','Presented to',w.name,w.score,.3,'<p class="sub fade" style="margin-top:10px;font-size:13px;animation-delay:1.9s">Locked. The champion bonus can&rsquo;t change it.</p>')+
+      pres(MUG,'var(--mug)','The Wee Mug','Under review. Held for now by',m.name,m.score,2.2,'<p class="sub fade" style="margin-top:10px;font-size:13px;color:#f6d313;animation-delay:3.8s">'+FLAGMINI+' If '+FLAG.team+' wins the title, it goes to '+esc(lb[lb.length-2].name)+'.</p>')+'</div>'+
       '<div style="text-align:left">'+lb.map(function(p,k){
-        var ic=k===0?'<span class="mi" style="color:var(--grail)">'+CUP+'</span>':(k===lb.length-1?'<span class="mi" style="color:var(--mug)">'+MUG+'</span>':'');
+        var ic=k===0?'<span class="mi" style="color:var(--grail)">'+CUP+'</span>':(k===lb.length-1?'<span class="mi" style="color:var(--mug)">'+MUG+'</span>'+FLAGMINI:'');
         return '<div class="rw fade" style="position:relative;margin-bottom:6px;animation-delay:'+(4+k*.08)+'s"><span class="rk">'+p.rank+'</span><span class="nm">'+esc(p.name)+ic+'</span><span class="sc">'+f(p.score)+'</span></div>'; }).join('')+'</div>'+
       '<div class="fade" style="animation-delay:5s"><button class="btn" id="gqin">Enter the site</button><button class="btn ghost" id="gqagain">Watch again</button></div>';
     document.getElementById('gqin').onclick=close;
@@ -478,6 +518,7 @@ html.gqv-on,html.gqv-on body{overflow:hidden}
   var after=Date.now()>=REVEAL||q==='preview';
   if(!after){ show(); vault(); }
   else if(!seen||q==='replay'||q==='preview'){ show(); door(); }
+  else if(!fseen){ show(); flagDoor(); }
   else { if(document.body) replayBtn(); else document.addEventListener('DOMContentLoaded',replayBtn); }
 })();
 </script>
