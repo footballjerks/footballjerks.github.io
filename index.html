@@ -611,8 +611,9 @@ function renderHeader(){
   var lb=M.lb; $('cw').textContent='Week '+D.week; $('cs').textContent='Grail Quest '+D.season;
   if(D.lastRun){ $('cr').hidden=false; $('cr').textContent='Scored '+D.lastRun; }
   var top=lb.filter(function(r){return r.rank===1;}), L=lb[0], second=lb.filter(function(r){return r.rank>1;})[0];
-  $('kick').textContent=D.week>1?'After '+D.week+' weeks of polls':'After week 1';
-  $('head').innerHTML=top.length>1?'A tie for <em>the Grail</em>':'<em>'+esc(L.name)+'</em> holds the Grail';
+  var fin=+D.week>=15;
+  $('kick').textContent=fin?D.season+' final, after '+D.week+' weeks of polls':(D.week>1?'After '+D.week+' weeks of polls':'After week 1');
+  $('head').innerHTML=top.length>1?'A tie for <em>the Grail</em>':'<em>'+esc(L.name)+'</em> '+(fin?'wins':'holds')+' the Grail';
   var s=nm(L.name)+' sits at '+fmt(L.score);
   s+= L.last==null?'.':(L.last>1?' after jumping from #'+L.last+'.':' and keeps the top spot.');
   var prev=lb.filter(function(r){return r.last===1;})[0];
